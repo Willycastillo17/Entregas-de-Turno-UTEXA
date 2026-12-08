@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<title>Entregas de Turno – UTEXA</title>
+<meta name="claude:search" content="Aplicación de entregas de turno de planta textil UTEXA con una vista por departamento: POY, DTY, Twisting y Empaque. Se llena el formato en pantalla, se guarda en el navegador y se exporta a PDF para imprimir. Parecido a una hoja de relevo de turno o checklist de supervisores.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef0f3;--paper:#fff;--ink:#1a2028;--mute:#5d6672;--line:#c9cfd8;--soft:#eceff4;--field:#fbfcfd;--ac:#12355b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1318;--paper:#181e27;--ink:#e7ebf1;--mute:#98a3b3;--line:#35404f;--soft:#232c39;--field:#121821}}
+:root[data-theme="dark"]{--bg:#0f1318;--paper:#181e27;--ink:#e7ebf1;--mute:#98a3b3;--line:#35404f;--soft:#232c39;--field:#121821}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--paper);z-index:-1}
+.bar b{letter-spacing:2px;margin-right:6px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+button{font:inherit;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.tab[aria-current="page"]{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+.sp{flex:1}
+button.danger{border-color:#c0392b;color:#c0392b}
+button.prim{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+.pvbar{max-width:960px;margin:10px auto 0;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:6px}.pvbar[hidden]{display:none}
+.sheet.preview{--paper:#fff;--ink:#000;--mute:#444;--line:#888;--soft:#eceff4;--field:#fff;background:#fff;color:#000;box-shadow:0 2px 14px rgba(0,0,0,.18)}
+.pv{min-height:1.4em;white-space:pre-wrap;word-break:break-word;padding:2px 3px;border-bottom:1px solid var(--line)}
+td .pv,.ck .pv{border-bottom:none}.sign .pv{border:none;margin-bottom:26px}
+.hint{max-width:960px;margin:10px auto 0;padding:0 14px;color:var(--mute);font-size:12.5px}
+.sheet{max-width:960px;margin:10px auto 24px;background:var(--paper);border:1px solid var(--line);padding:18px;border-radius:6px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:3px solid var(--ac);padding-bottom:8px;margin-bottom:10px}
+.top b{font-size:22px;letter-spacing:2px;color:var(--ac)}
+.top small{display:block;color:var(--mute);font-size:11px;letter-spacing:1px}
+.top h1{font-size:15px;margin:0;text-align:right}
+.top h1 em{display:block;font-style:normal;color:var(--ac)}
+.top h1 span{display:block;font-weight:400;font-size:11px;color:var(--mute)}
+h2{background:var(--ac);color:#fff;font-size:13px;margin:16px 0 8px;padding:5px 9px;letter-spacing:.4px;break-after:avoid}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:8px}
+label.f{display:flex;flex-direction:column;font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;gap:2px}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:4px;padding:5px 7px;width:100%;min-width:0}
+textarea{resize:none;overflow:hidden;min-height:34px;display:block}
+.lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:8px}
+.lines h4{margin:0 0 4px;font-size:12px;color:var(--ac)}
+.lr{display:grid;gap:4px;align-items:center;margin-bottom:4px}
+.lr small{color:var(--mute)}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid var(--line);padding:5px;vertical-align:top;text-align:left}
+th{background:var(--soft);font-size:12px}
+td.k{width:24%;background:var(--soft);font-weight:600;font-size:12.5px}
+td.k small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+.ck{display:grid;grid-template-columns:28px 1fr 110px 1.2fr;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:5px 0}
+.ck b{color:var(--ac);text-align:center}
+.ck small{display:block;color:var(--mute);font-size:11px}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:22px}
+.sign div{border-top:1px solid var(--ink);padding-top:3px;font-size:12px}
+.sign input{border:none;background:transparent;padding:2px 0;margin-bottom:26px}
+.foot{text-align:center;color:var(--mute);font-size:11px;margin-top:14px}
+@media (max-width:720px){.sign{grid-template-columns:1fr}.ck{grid-template-columns:24px 1fr 90px}.ck input{grid-column:2/-1}
+ table.st,table.st tbody,table.st tr,table.st td,table.st th{display:block;width:100%}table.st thead{display:none}td.k{width:100%}}
+@page{size:letter portrait;margin:9mm}
+@media print{
+ :root{--bg:#fff;--paper:#fff;--ink:#000;--mute:#444;--line:#888;--soft:#eceff4;--field:#fff;padding:0}
+ .bar,.hint,.pvbar{display:none}body{background:#fff;font-size:11px}
+ .sheet{border:none;margin:0;padding:0;max-width:none}
+ input,textarea,select{border:none;border-bottom:1px solid #bbb;border-radius:0;padding:2px 3px;appearance:none;-webkit-appearance:none}
+ h2,th,td.k{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ tr,.lines>div,.ck{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+ <b>UTEXA</b>
+ <div class="tabs" id="tabs"></div>
+ <span class="sp"></span>
+ <button class="prim" id="pdf" title="Ver la vista previa del PDF">🖨️ Imprimir / Guardar PDF</button>
+ <button class="danger" id="clr">Limpiar este formato</button>
+</div>
+<p class="hint">Se guarda solo en este navegador, por departamento. Pulsa «Imprimir / Guardar PDF» para ver la vista previa con los datos que llevas escritos; desde ahí puedes volver a editar o descargar el PDF.</p><p class="hint" id="pmsg" hidden></p>
+<div class="pvbar" id="pvbar" hidden><b>Vista previa del PDF</b><span class="sp"></span><button id="bk">← Volver a editar</button><button class="prim" id="dlb">Descargar PDF</button></div>
+<div class="sheet" id="sheet"></div>
+
+<script>
+const GEN=(t)=>({t:'fields',f:[['fecha','Fecha','d'],['turno','Turno',t?'s':'t',t],['entrega','Entrega','t'],['recibe','Recibe','t']]});
+const YN=['Sí','No','N/A'],OK=['OK','No','N/A'];
+const tw=['Cantidad de máquinas trabajando','Máquinas pendientes de seteo','Total de husos improductivos','Inventario de reprocesos actualizados','Máquinas libres de objetos ajenos al proceso','Pisos limpios y ordenados','Pasillos libres de carros','Camban de materias primas ordenados','Camban de Spring y conos ordenados','Ausencias, incapacidades, permisos','Personal en tiempo extra','Área de desperdicio ordenada y rotulada','Defectos de materia prima (diámetro grande, diámetro pequeño, bajo peso)','Cantidad de sacas de desperdicio despachadas','Formatos y pizarras actualizados','Equipos del área libres de daños'];
+const em=['Errores de materiales en piso, pendientes de corregir','KMB todo paletizado','Piso de área de preparación limpio','Tarimas en KMB en su respectiva ubicación','Se encontraron errores de etiquetado','Cantidad de bobinas sucias encontradas','Cantidad de defectos varios encontrados','Inventarios actualizados','Plan de POY se cumplió','Área de empaque POY ordenada','Todos los carros en empaque POY están con su respectiva hoja de Now','Pizarras actualizadas','Eficiencia del equipo','Ausencias y sus razones','Áreas delimitadas y rotuladas para cada cosa','Impresoras y equipos de empaque libres de daños'];
+const chk=(a,p)=>a.map((x,i)=>[p+i,x,'']);
+const OBS={t:'text',h:'OBSERVACIONES GENERALES',k:'obs'};
+const D={
+poy:{n:'POY',ac:'#12355b',ti:'REPORTE DE CIERRE Y ENTREGA DE TURNO',su:'ÁREA POY',secs:[
+ GEN(),
+ {h:'1. EFICIENCIA, OPERADORES Y SEGURIDAD',t:'fields',f:[['prod','Producción total planta (Kg)','n'],['pers','Novedades de personal (ausencias / incapacidades / TE)','a'],['seg','Seguridad (incidentes / cumplimiento EPP)','a']]},
+ {t:'lines',g:[['Línea A','A',5],['Línea B','B',5],['Línea C','C',4]],c:['Efic. %','Operador']},
+ {h:'2. ESTADO OPERATIVO POR LÍNEA (SIN REPETIR EN BITÁCORA)',t:'matrix',c:['Línea A','Línea B','Línea C'],r:[['Próximos cambios de tubos','Posición, lote y hora estimada','cam'],['Arranques, paros o cambios de Spec','Pendientes de ejecutar o en curso','arr'],['Líneas o posiciones en paro','Indicar cuáles están en paro por problemas (técnicos, suministros, manto)','par']]},
+ {h:'3. BITÁCORA CONDENSADA POR ETAPA DEL PROCESO',t:'matrix',c:['Eventos ocurridos, actividades pendientes y estado de limpieza'],r:[['Cristalizado, Secado y Extrusores','Novedades de proceso y limpieza','cri'],['Spinpacks','Pirólisis, inspecciones y limpieza','spi'],['Enfriamiento','Mantenimiento, wippings pendientes, tanques de aceite y preparación de arranque','enf'],['Embobinado','Cortes, tensiones, color de tubos compartido','emb'],['Calidad y Laboratorio','Producto retenido, loop, posiciones que están saliendo mal en calidad y muestras','cal']]},
+ {h:'4. LOGÍSTICA DE INSUMOS Y SEGUIMIENTOS ESPECIALES',t:'matrix',c:['Detalle'],r:[['Inventario de carritos, aceite, chip y tubos','Incluye insumos por requerir en turno','inv'],['Solicitudes de mejora / otros','','mej']]}]},
+dty:{n:'DTY',ac:'#c4510e',ti:'ENTREGA DE TURNO DTY',su:'Producción · RG-PD-31 · v0',secs:[
+ {h:'1. DATOS GENERALES',...GEN([1,2,3,4])},
+ {h:'2. INDICADORES DEL TURNO',t:'fields',f:[['ef','Eficiencia de planta % (meta > 90%)','n'],['kg','Kg producidos (meta 25,000)','n'],['enhT','Total enhebradas (E+F+G)','c']]},
+ {t:'lines',g:[['Línea E','E',1],['Línea F','F',1],['Línea G','G',1]],c:['Eficiencia %','Enhebradas']},
+ {h:'3. ESTADO DE LA PLANTA POR LÍNEA',t:'matrix',c:['Línea E','Línea F','Línea G'],r:[['Consumos','Máquinas en consumo de POY','con'],['Re-arranques','Máquinas que se re-arrancan','rea'],['Arranques por hacer','Pendientes de arrancar','aph'],['Arranques en proceso','Arranque iniciado, falta completar o dar repaso','aep'],['Prioridad de carga y seguimiento','Poco flujo de POY, posiciones dañadas, loop, otros','pri'],['Máquinas en stop por falta de plan','','spl'],['Máquinas en stop por mantenimiento','','smt']]},
+ {h:'4. REVISIÓN DE NIVEL DE ACEITE DE TEXTURIZACIÓN',t:'check',o:['OK','NO OK'],r:[['acE','Línea E',''],['acF','Línea F',''],['acG','Línea G','']]},
+ {h:'5. VERIFICACIÓN DE CONDICIONES DE ENTREGA',t:'check',o:YN,num:1,r:[['v1','Devolución de conos','Las devoluciones de conos por cambio de trabajo están realizadas.'],['v2','Orden y limpieza (5S)','Áreas de trabajo, máquinas, pasillos y entorno en orden y limpios.'],['v3','Reporte de posiciones malas','Hoja de posiciones malas actualizada y entregada a Mantenimiento.'],['v4','Fallas reportadas a Mantenimiento','Paros y fallas informados a Mantenimiento con su aviso.'],['v5','Plan y carga de POY','Máquinas sin plan o con poca carga informadas a Planeación.'],['v6','Gemba walk operativo','Realizado por líderes de línea con operadores de máquina.']]},
+ {h:'6. SEGUIMIENTO DE PENDIENTES Y PUNTOS ESPECIALES',t:'table',c:['Hallazgo / pendiente','Acción o acuerdo','Responsable','Fecha compromiso','Estado'],n:5},
+ {h:'7. MENSAJE Y OBSERVACIONES GENERALES',t:'text',k:'msg'}]},
+twi:{n:'Twisting',ac:'#7b4a1e',ti:'ENTREGA DE TURNO EN TWISTING',su:'Puntos a reportar',secs:[GEN(),
+ {h:'PUNTOS A REPORTAR',t:'check',o:OK,num:1,r:chk(tw,'tw')},OBS]},
+emp:{n:'Empaque',ac:'#7b4a1e',ti:'ENTREGA DE TURNO EN EMPAQUE',su:'Puntos a reportar',secs:[GEN(),
+ {h:'PUNTOS A REPORTAR',t:'check',o:OK,num:1,r:chk(em,'em')},OBS]}
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
+let cur='poy',vals={};
+const LS=()=>'utexa_turno_'+cur;
+const inp=(k,t,o)=>t==='a'?'<textarea data-k="'+k+'"></textarea>':t==='s'?'<select data-k="'+k+'"><option value=""></option>'+o.map(x=>'<option>'+x+'</option>').join('')+'</select>':'<input data-k="'+k+'" type="'+(t==='d'?'date':'text')+'"'+(t==='n'?' inputmode="decimal"':'')+(t==='c'?' readonly':'')+'>';
+const H=h=>h?'<h2>'+h+'</h2>':'';
+function sec(s){
+ let o=H(s.h);
+ if(s.t==='fields')o+='<div class="g">'+s.f.map(([k,l,t,op])=>'<label class="f">'+l+inp(k,t,op)+'</label>').join('')+'</div>';
+ if(s.t==='lines')o+='<div class="lines">'+s.g.map(([ti,p,n])=>{const cols='grid-template-columns:'+(n>1?'34px ':'')+'80px 1fr';let r='<div><h4>'+ti+'</h4><div class="lr" style="'+cols+'">'+(n>1?'<span></span>':'')+'<small>'+s.c[0]+'</small><small>'+s.c[1]+'</small></div>';
+  for(let i=1;i<=n;i++){const k='ln'+p+(n>1?i:'');r+='<div class="lr" style="'+cols+'">'+(n>1?'<b>'+p+i+'</b>':'')+inp(k+'a','n')+inp(k+'b','t')+'</div>';}return r+'</div>';}).join('')+'</div>';
+ if(s.t==='matrix')o+='<table class="st"><thead><tr><th>Concepto</th>'+s.c.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+s.r.map(([a,b,k])=>'<tr><td class="k">'+a+(b?'<small>'+b+'</small>':'')+'</td>'+s.c.map((_,i)=>'<td>'+inp(k+'_'+i,'a')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ if(s.t==='check')o+=s.r.map(([k,a,b],i)=>'<div class="ck"><b>'+(s.num?i+1:'')+'</b><div>'+a+(b?'<small>'+b+'</small>':'')+'</div>'+inp(k+'_v','s',s.o)+inp(k+'_o','t')+'</div>').join('').replace(/<input data-k="([^"]+_o)"/g,'<input placeholder="Observaciones / cantidad" data-k="$1"');
+ if(s.t==='table'){let r='';for(let i=0;i<s.n;i++)r+='<tr>'+s.c.map((c,j)=>'<td>'+inp('tb'+i+'_'+j,j<2?'a':/Fecha/.test(c)?'d':'t')+'</td>').join('')+'</tr>';o+='<table class="st"><thead><tr>'+s.c.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+r+'</tbody></table>';}
+ if(s.t==='text')o+=inp(s.k,'a');
+ return o;
+}
+const grow=e=>{if(e.tagName==='TEXTAREA'){e.style.height='auto';e.style.height=e.scrollHeight+2+'px';}};
+const els=()=>[...document.querySelectorAll('[data-k]')];
+function calc(){if(cur!=='dty')return;const t=['E','F','G'].reduce((a,l)=>a+(parseFloat((vals['ln'+l+'b']||'').replace(/,/g,''))||0),0);vals.enhT=t?String(t):'';const e=$('[data-k="enhT"]');if(e)e.value=vals.enhT;}
+function save(){try{localStorage.setItem(LS(),JSON.stringify(vals));}catch(x){}}
+function render(){
+ const d=D[cur];
+ try{vals=JSON.parse(localStorage.getItem(LS())||'{}')||{};}catch(x){vals={};}
+ if(!vals.fecha)vals.fecha=today();
+ $('#sheet').classList.remove('preview');$('#pvbar').hidden=true;
+ $('#sheet').style.setProperty('--ac',d.ac);
+ document.documentElement.style.setProperty('--ac',d.ac);
+ $('#sheet').innerHTML='<div class="top"><div><b>UTEXA</b><small>UNITED TEXTILES OF AMERICA</small></div><h1>'+d.ti+'<em>'+(d.su.indexOf('ÁREA')===0?d.su:'')+'</em>'+(d.su.indexOf('ÁREA')===0?'':'<span>'+d.su+'</span>')+'</h1></div>'+d.secs.map(sec).join('')
+  +'<div class="sign"><div><input data-k="firmaS" placeholder="Nombre"><span>Firma Supervisor Saliente</span></div><div><input data-k="firmaE" placeholder="Nombre"><span>Firma Supervisor Entrante</span></div></div><div class="foot">UTEXA — Formato Estándar de Entrega de Turno ('+d.n+')</div>';
+ els().forEach(e=>{if(vals[e.dataset.k]!=null)e.value=vals[e.dataset.k];});
+ calc();els().forEach(grow);
+ document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.d===cur?'page':'false'));
+ document.title='Entrega de turno '+d.n+' – UTEXA';
+}
+$('#tabs').innerHTML=Object.entries(D).map(([k,v])=>'<button class="tab" data-d="'+k+'">'+v.n+'</button>').join('');
+$('#tabs').onclick=e=>{const k=e.target.dataset.d;if(k&&k!==cur)go(k);};
+function go(k){cur=k;try{history.replaceState(null,'','#'+k);}catch(x){}render();window.scrollTo(0,0);}
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;vals[k]=e.target.value;grow(e.target);calc();save();});
+window.addEventListener('beforeprint',()=>els().forEach(grow));
+window.addEventListener('resize',()=>els().forEach(grow));
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(D[h]&&h!==cur)go(h);});
+let dl=null;try{window.claude&&window.claude.use&&window.claude.use('downloads').then(x=>{dl=x;}).catch(()=>{});}catch(x){}
+function snap(){const c=$('#sheet').cloneNode(true);c.querySelectorAll('[data-k]').forEach(e=>{const v=vals[e.dataset.k]||'';if(e.tagName==='TEXTAREA')e.textContent=v;else if(e.tagName==='SELECT')[...e.options].forEach(o=>{if(o.value===v)o.setAttribute('selected','');});else e.setAttribute('value',v);});return c.outerHTML;}
+function stat(){const c=$('#sheet').cloneNode(true);c.querySelectorAll('[data-k]').forEach(e=>{let v=vals[e.dataset.k]||'';if(e.type==='date'&&v){const p=v.split('-');if(p.length===3)v=p[2]+'/'+p[1]+'/'+p[0];}const x=document.createElement('div');x.className='pv';x.textContent=v;e.replaceWith(x);});return c;}
+function snap2(){const c=stat();c.classList.add('preview');return c.outerHTML;}
+function preview(){const c=stat(),s=$('#sheet');s.innerHTML=c.innerHTML;s.classList.add('preview');$('#pvbar').hidden=false;$('#pmsg').hidden=true;window.scrollTo(0,0);}
+async function download(){
+ const m=$('#pmsg');m.hidden=false;
+ if(!dl){m.textContent='La descarga no está disponible aquí. Usa el menú del artefacto → Exportar → PDF.';return;}
+ if(!window.html2canvas||!(window.jspdf&&window.jspdf.jsPDF)){m.textContent='No se cargó el generador de PDF. Revisa tu conexión o usa el menú del artefacto → Exportar → PDF.';return;}
+ m.textContent='Generando PDF…';
+ try{
+  const cv=await html2canvas($('#sheet'),{scale:2,backgroundColor:'#ffffff',windowWidth:1000});
+  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'letter',orientation:'portrait'});
+  const W=pdf.internal.pageSize.getWidth(),Hh=pdf.internal.pageSize.getHeight(),mg=8,cw=W-2*mg,ch=Hh-2*mg,pxPage=Math.floor(ch*cv.width/cw);
+  for(let y=0,p=0;y<cv.height;y+=pxPage,p++){
+   const h=Math.min(pxPage,cv.height-y),s=document.createElement('canvas');s.width=cv.width;s.height=h;
+   const x=s.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,s.width,h);x.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+   if(p)pdf.addPage();
+   pdf.addImage(s.toDataURL('image/jpeg',0.92),'JPEG',mg,mg,cw,h*cw/cv.width);
+  }
+  await dl.save({filename:'Entrega_de_turno_'+D[cur].n+'_'+(vals.fecha||today())+'.pdf',data:pdf.output('blob')});
+  m.textContent='PDF descargado.';
+ }catch(e){m.textContent=(e&&e.code==='declined')?'Descarga cancelada.':'No se pudo generar el PDF. Usa el menú del artefacto → Exportar → PDF.';}
+}
+function downloadHtml(){
+ const m=$('#pmsg');
+ if(!dl){m.hidden=false;m.textContent='La descarga no está disponible aquí. Usa el menú del artefacto → Exportar → PDF.';return;}
+ els().forEach(grow);
+ const d=D[cur],css=document.querySelector('style').textContent+'@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#eef0f3;--paper:#fff;--ink:#1a2028;--mute:#5d6672;--line:#c9cfd8;--soft:#eceff4;--field:#fbfcfd}}.pbar{max-width:960px;margin:10px auto;text-align:right}@media print{.pbar{display:none}}';
+ const html='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Entrega de turno '+d.n+' '+(vals.fecha||'')+'</title><style>'+css+'</style></head><body><div class="pbar"><button class="prim" onclick="window.print()">🖨️ Imprimir / Guardar como PDF</button></div>'+snap2()+'</body></html>';
+ dl.save({filename:'Entrega_de_turno_'+d.n+'_'+(vals.fecha||today())+'.html',data:html}).then(()=>{m.hidden=false;m.textContent='Archivo descargado. Ábrelo y pulsa «Imprimir / Guardar como PDF».';}).catch(e=>{if(!e||e.code!=='declined'){m.hidden=false;m.textContent='No se pudo descargar. Usa el menú del artefacto → Exportar → PDF.';}});
+}
+$('#pdf').onclick=preview;$('#dlb').onclick=download;$('#bk').onclick=()=>render();
+const b=$('#clr');let armed=false;
+b.onclick=()=>{if(!armed){armed=true;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{armed=false;b.textContent='Limpiar este formato';},3500);return;}
+ armed=false;b.textContent='Limpiar este formato';try{localStorage.removeItem(LS());}catch(x){}render();};
+cur=D[location.hash.slice(1)]?location.hash.slice(1):'poy';render();
+</script>
+</body>
+</html>
