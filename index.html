@@ -82,7 +82,7 @@ td.k small{display:block;font-weight:400;color:var(--mute);font-size:11px}
  <button class="danger" id="clr">Limpiar este formato</button>
 </div>
 <p class="hint">Se guarda solo en este navegador, por departamento. Pulsa «Imprimir / Guardar PDF» para ver la vista previa con los datos que llevas escritos; desde ahí puedes volver a editar o descargar el PDF.</p><p class="hint" id="pmsg" hidden></p>
-<div class="pvbar" id="pvbar" hidden><b>Vista previa del PDF</b><span class="sp"></span><button id="bk">← Volver a editar</button><button class="prim" id="dlb">Descargar PDF</button></div>
+<div class="pvbar" id="pvbar" hidden><b>Vista previa del PDF</b><span class="sp"></span><button id="bk">← Volver a editar</button><button id="prb">Imprimir</button><button class="prim" id="dlb">Descargar PDF</button></div>
 <div class="sheet" id="sheet"></div>
 
 <script>
@@ -178,8 +178,7 @@ async function download(){
  const m=$('#pmsg');m.hidden=false;
  m.textContent='Preparando descarga…';
  if(!dl){try{dl=await window.claude.use('downloads');}catch(x){dl=null;}}
- if(!dl){m.textContent='Este visor no permite descargas directas. Usa el menú del artefacto → Exportar → PDF.';return;}
- if(!window.html2canvas||!(window.jspdf&&window.jspdf.jsPDF)){m.textContent='No se cargó el generador de PDF. Revisa tu conexión o usa el menú del artefacto → Exportar → PDF.';return;}
+  if(!window.html2canvas||!(window.jspdf&&window.jspdf.jsPDF)){m.textContent='No se cargó el generador de PDF. Revisa tu conexión o usa el menú del artefacto → Exportar → PDF.';return;}
  m.textContent='Generando PDF…';
  try{
   const cv=await html2canvas($('#sheet'),{scale:2,backgroundColor:'#ffffff',windowWidth:1000});
@@ -191,8 +190,10 @@ async function download(){
    if(p)pdf.addPage();
    pdf.addImage(s.toDataURL('image/jpeg',0.92),'JPEG',mg,mg,cw,h*cw/cv.width);
   }
-  await dl.save({filename:'Entrega_de_turno_'+D[cur].n+'_'+(vals.fecha||today())+'.pdf',data:pdf.output('blob')});
-  m.textContent='PDF descargado.';
+  const fn='Entrega_de_turno_'+D[cur].n+'_'+(vals.fecha||today())+'.pdf',blob=pdf.output('blob');
+  if(dl)await dl.save({filename:fn,data:blob});
+  else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}
+  m.textContent=dl?'PDF descargado.':'PDF generado. Si no se descargó, usa Ctrl+P (o el botón Imprimir) y elige «Guardar como PDF», o el menú del artefacto → Exportar → PDF.';
  }catch(e){m.textContent=(e&&e.code==='declined')?'Descarga cancelada.':'No se pudo generar el PDF. Usa el menú del artefacto → Exportar → PDF.';}
 }
 function downloadHtml(){
@@ -203,7 +204,7 @@ function downloadHtml(){
  const html='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Entrega de turno '+d.n+' '+(vals.fecha||'')+'</title><style>'+css+'</style></head><body><div class="pbar"><button class="prim" onclick="window.print()">🖨️ Imprimir / Guardar como PDF</button></div>'+snap2()+'</body></html>';
  dl.save({filename:'Entrega_de_turno_'+d.n+'_'+(vals.fecha||today())+'.html',data:html}).then(()=>{m.hidden=false;m.textContent='Archivo descargado. Ábrelo y pulsa «Imprimir / Guardar como PDF».';}).catch(e=>{if(!e||e.code!=='declined'){m.hidden=false;m.textContent='No se pudo descargar. Usa el menú del artefacto → Exportar → PDF.';}});
 }
-$('#pdf').onclick=preview;$('#dlb').onclick=download;$('#bk').onclick=()=>render();
+$('#prb').onclick=()=>window.print();$('#pdf').onclick=preview;$('#dlb').onclick=download;$('#bk').onclick=()=>render();
 const b=$('#clr');let armed=false;
 b.onclick=()=>{if(!armed){armed=true;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{armed=false;b.textContent='Limpiar este formato';},3500);return;}
  armed=false;b.textContent='Limpiar este formato';try{localStorage.removeItem(LS());localStorage.removeItem(IK());}catch(x){}render();};
