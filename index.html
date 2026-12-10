@@ -82,7 +82,7 @@ td.k small{display:block;font-weight:400;color:var(--mute);font-size:11px}
  <button class="danger" id="clr">Limpiar este formato</button>
 </div>
 <p class="hint">Se guarda solo en este navegador, por departamento. Pulsa «Imprimir / Guardar PDF» para ver la vista previa con los datos que llevas escritos; desde ahí puedes volver a editar o descargar el PDF.</p><p class="hint" id="pmsg" hidden></p>
-<div class="pvbar" id="pvbar" hidden><b>Vista previa del PDF</b><span class="sp"></span><button id="bk">← Volver a editar</button><button id="prb">Imprimir</button><button class="prim" id="dlb">Descargar PDF</button></div>
+<div class="pvbar" id="pvbar" hidden><b>Vista previa del PDF</b><label class="f" style="flex:1;min-width:230px">Nombre del archivo PDF<input id="fname" maxlength="120" placeholder="Nombre del archivo"></label><span class="sp"></span><button id="bk">← Volver a editar</button><button id="prb">Imprimir</button><button class="prim" id="dlb">Descargar PDF</button></div>
 <div class="sheet" id="sheet"></div>
 
 <script>
@@ -173,7 +173,8 @@ let dl=null;try{window.claude&&window.claude.use&&window.claude.use('downloads')
 function snap(){const c=$('#sheet').cloneNode(true);c.querySelectorAll('[data-k]').forEach(e=>{const v=vals[e.dataset.k]||'';if(e.tagName==='TEXTAREA')e.textContent=v;else if(e.tagName==='SELECT')[...e.options].forEach(o=>{if(o.value===v)o.setAttribute('selected','');});else e.setAttribute('value',v);});return c.outerHTML;}
 function stat(){const c=$('#sheet').cloneNode(true);c.querySelectorAll('[data-k]').forEach(e=>{let v=vals[e.dataset.k]||'';if(e.type==='date'&&v){const p=v.split('-');if(p.length===3)v=p[2]+'/'+p[1]+'/'+p[0];}const x=document.createElement('div');x.className='pv';x.textContent=v;e.replaceWith(x);});c.querySelectorAll('.ui-only').forEach(e=>e.remove());return c;}
 function snap2(){const c=stat();c.classList.add('preview');return c.outerHTML;}
-function preview(){const c=stat(),s=$('#sheet');s.innerHTML=c.innerHTML;s.classList.add('preview');$('#pvbar').hidden=false;$('#pmsg').hidden=true;window.scrollTo(0,0);}
+function defName(){return 'Entrega_de_turno_'+D[cur].n+'_'+(vals.fecha||today());}
+function preview(){const c=stat(),s=$('#sheet');s.innerHTML=c.innerHTML;s.classList.add('preview');$('#pvbar').hidden=false;$('#fname').value=defName();$('#pmsg').hidden=true;window.scrollTo(0,0);}
 async function download(){
  const m=$('#pmsg');m.hidden=false;
  m.textContent='Preparando descarga…';
@@ -190,7 +191,7 @@ async function download(){
    if(p)pdf.addPage();
    pdf.addImage(s.toDataURL('image/jpeg',0.92),'JPEG',mg,mg,cw,h*cw/cv.width);
   }
-  const fn='Entrega_de_turno_'+D[cur].n+'_'+(vals.fecha||today())+'.pdf',blob=pdf.output('blob');
+  const raw=($('#fname').value||'').trim()||defName(),fn=raw.replace(/[\\/:*?"<>|]+/g,'_').replace(/\.pdf$/i,'')+'.pdf',blob=pdf.output('blob');
   if(dl)await dl.save({filename:fn,data:blob});
   else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}
   m.textContent=dl?'PDF descargado.':'PDF generado. Si no se descargó, usa Ctrl+P (o el botón Imprimir) y elige «Guardar como PDF», o el menú del artefacto → Exportar → PDF.';
